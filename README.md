@@ -16,4 +16,3 @@ Extract GitHub.zip and upload its contents to the root of a new repository. Keep
 
 Optional GitHub Pages demo
 If Pages is available for your repository, choose Settings > Pages > Deploy from a branch > main > /docs > Save. Only the static demo is published from docs. Assume visitors can see the demo. Each browser keeps separate sample data and cannot access your MilesWeb database. PHP requires MilesWeb. After changing server/index.html, regenerate docs/index.html by replacing the demo condition with true.
-"# ManaMart" 

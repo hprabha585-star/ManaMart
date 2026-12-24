@@ -1,0 +1,131 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Mana Mart · Counter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#183c36;font:16px system-ui}main,header{max-width:1140px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{font-size:23px;font-weight:800}small,p{color:#58716c;font-size:14px;font-weight:450}section,dialog{background:white;border:1px solid #dde6df;border-radius:19px;padding:22px;margin-bottom:18px}dialog{margin:auto;width:min(420px,95vw)}dialog::backdrop{background:#133a3577}input,select,button{font:inherit;padding:12px;border:1px solid #dce4e0;border-radius:11px;min-width:0}button{cursor:pointer;background:#eaf4ee;color:#135d4a;font-weight:650;border:0}button:hover{filter:brightness(.94)}button:disabled{opacity:.5}input{width:100%;flex:1}h2,h3{margin:0 0 12px}.hero{background:#104e43;color:white}.hero button,.primary{background:#ffcf66;color:#342908}.hero p{color:#d2eee5}#answer{margin-top:14px;line-height:1.6}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}.tile{background:#fff;border:1px solid #dee7e1;text-align:left;padding:17px}.tile span{display:block;margin:12px 0;color:#21443c}.tile b{float:right;font-size:20px}.line{border-bottom:1px dashed #ccd9d3;padding:15px 0}.line input{max-width:86px;padding:8px}form input,form select{margin:6px 0 14px}#pay{width:100%}#total{font-size:30px}summary{cursor:pointer} @media(max-width:760px){.grid{display:block}main,header,section{padding:13px}#items{grid-template-columns:1fr 1fr}.tile{padding:12px}.hero input{flex-basis:100%}}
+</style>
+<header>◒ Mana Mart <small id=mode></small><div><select id=lang aria-label="Speech language"><option value=te-IN>తెలుగు</option><option value=en-IN>English</option></select> <button id=logout hidden>Exit</button></div></header>
+<main hidden id=app>
+<section class=hero><h2>Ask or start a bill</h2><p>షుగర్ ఎంత ఉంది? &nbsp; · &nbsp; Sugar 2 kg, idly ravva 1 kg, coffee 2 packets</p>
+<form class=row id=ask><input id=q required placeholder="Type here or use the microphone"><button type=button id=mic>🎙 Speak</button><button>Run →</button></form><div id=answer role=status></div></section>
+<div class=grid><div><section><div class=row><h2>Stock</h2><button id=edit>Manage products</button></div><p>Tap a product to add one unit to the bill.</p><input type=search id=find placeholder="Search by name or Telugu alias"><div id=items></div></section></div>
+<div><section><h2>Current bill</h2><div id=lines></div><p class=row>Total <strong id=total></strong></p><button class=primary id=pay>Confirm sale</button></section><section><details><summary id=count></summary><div id=historyList></div></details></section></div></div></main>
+<dialog id=manager><form id=product><h3>Manage products</h3><select id=pick></select><br>Name<input required id=pname maxlength=60>Aliases, comma separated<input id=aliases maxlength=200>Unit <select id=unit><option>kg</option><option>packet</option><option>piece</option></select><br>Price per unit ₹<input required type=number min=.01 step=.01 id=price>Stock on hand<input required type=number min=0 step=.001 id=stock><div class=row><button type=button onclick="manager.close()">Cancel</button><button>Save product</button></div></form></dialog>
+<dialog id=login><form id=signin><h2>Shop sign in</h2><input type=password required id=pw placeholder="Shop password"><button>Sign in</button><p id=error></p></form></dialog>
+<script>
+const $=id=>document.getElementById(id),demo=true
+let products=[
+['Sugar','పంచదార,షుగర్,చక్కెర,panchadara','kg',45,25],
+['Idly Ravva','idli rava,idly rava,idli ravva,ఇడ్లీ రవ్వ,ఇడ్లి రవ్వ,ఇడ్లీ రవ,ఇడ్లీరవ్వ','kg',50,15],
+['Coffee','కాఫీ,coffee powder','packet',50,30],
+['Rice','బియ్యం,biyyam','kg',60,40],['Salt','ఉప్పు','packet',20,12],['Milk','పాలు','packet',28,20]
+].map(([name,a,u,p,s])=>({name,a,u,p,s})),sales=[],cart={},rev=0,token=''
+const money=n=>'₹'+n.toFixed(2),round=n=>Math.round(n*1000)/1000,amount=(i,n)=>Math.round(products[i].p*n*100)/100
+function el(tag,t,parent){let x=document.createElement(tag);x.textContent=t;parent.append(x);return x}
+function names(p){return [p.name,...p.a.split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean)}
+function draw(){
+ $('items').replaceChildren()
+ products.forEach((p,i)=>{
+ if(!names(p).some(x=>x.includes($('find').value.trim().toLowerCase())))return
+ let b=el('button','',$('items'));b.className='tile';el('b','＋',b);el('small',p.s+' '+p.u,b);el('span',p.name,b);el('small',money(p.p)+' / '+p.u,b);b.onclick=()=>add({[i]:1})
+ })
+ $('lines').textContent=Object.keys(cart).length?'':'No items yet'
+ let sum=0
+ for(let [i,n] of Object.entries(cart)){
+ let p=products[i],r=el('div','',$('lines'));r.className='line';el('strong',p.name,r)
+ let d=el('div','',r);d.className='row';let x=el('input','',d);x.type='number';x.value=n;x.step=p.u==='kg'?'.001':'1';x.min=x.step;x.setAttribute('aria-label',p.name+' quantity')
+ x.onchange=()=>{if(valid(p,+x.value))cart[i]=+x.value;else alert('Check quantity and available stock');draw()}
+ el('small',p.u,d);sum+=amount(i,n);el('strong',money(amount(i,n)),d);el('button','×',d).onclick=()=>{delete cart[i];draw()}
+ }
+ $('total').textContent=money(sum);$('pay').disabled=!sum
+ $('count').textContent='Sales history · '+sales.length;$('historyList').replaceChildren()
+ for(let s of sales.slice(0,30))el('p',s,$('historyList'))
+}
+function valid(p,n){return n>0&&n<=p.s&&(p.u==='kg'?round(n)===n:Number.isInteger(n))}
+function add(batch){
+ let next={...cart}
+ for(let [i,n] of Object.entries(batch)){next[i]=round((next[i]||0)+n);if(!valid(products[i],next[i]))return say('Check stock or quantity for '+products[i].name)}
+ cart=next;draw();say(($('lang').value==='te-IN'?'మొత్తం బిల్లు ':'Bill total ')+$('total').textContent.slice(1)+($('lang').value==='te-IN'?' రూపాయలు':' rupees'))
+}
+function say(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=$('lang').value;speechSynthesis.speak(u)}}
+$('find').oninput=draw
+$('ask').onsubmit=e=>{
+ e.preventDefault()
+ let t=$('q').value.toLowerCase().replace(/[?,!।]/g,' ').replace(/\.(?!\d)/g,' ').replace(/([0-9])([^0-9.\s])/gu,'$1 $2').replace(/\s+/g,' ').trim()
+ let all=products.flatMap((p,i)=>names(p).map(x=>[x,i])).sort((a,b)=>b[0].length-a[0].length)
+ let hit=all.filter(([x])=>(' '+t+' ').includes(' '+x+' '))
+ let te=$('lang').value==='te-IN'
+ if(hit.length&&!/\d|రెండు|ఒక|మూడు|\b(one|two|three)\b/.test(t)){
+ let p=products[hit[0][1]],price=/price|cost|ధర|రేటు|రేట్/.test(t)
+ return say(te?(p.a.split(',')[0]||p.name)+(price?' ధర '+p.p+' రూపాయలు':' '+p.s+' '+({kg:'కిలోలు',packet:'ప్యాకెట్లు',piece:'ముక్కలు'}[p.u])+' ఉన్నాయి') : p.name+(price?' costs '+p.p+' rupees per '+p.u:' in stock '+p.s+' '+p.u))
+ }
+ let batch={},bad=()=>say(te?'పేరు, పరిమాణం చెక్ చేయండి. బిల్లులో చేర్చలేదు.':'Check names, quantities and units. Nothing added.')
+ while(t){
+ let pair=all.find(([x])=>t.startsWith(x+' '));if(!pair)return bad()
+ let [x,i]=pair;t=t.slice(x.length+1)
+ let m=t.match(/^(\d+(?:\.\d{1,3})?|one|two|three|ఒకటి|ఒక|రెండు|మూడు)(?: |$)/);if(!m)return bad()
+ let n=Number(m[1])||({one:1,two:2,three:3,ఒకటి:1,ఒక:1,రెండు:2,మూడు:3})[m[1]]
+ t=t.slice(m[0].length)
+ let unit=t.split(' ')[0],u=products[i].u
+ if(({kg:['kg','kgs','kilos','kilo','కేజీ','కేజీలు','కిలో','కిలోలు','g','grams'],packet:['packet','packets','ప్యాకెట్','ప్యాకెట్లు','ప్యాకెట్స్'],piece:['piece','pieces']})[u].includes(unit)){if(['g','grams'].includes(unit))n/=1000;t=t.slice(unit.length).trim()}
+ if(!valid(products[i],n))return bad()
+ batch[i]=round((batch[i]||0)+n);t=t.replace(/^(and|మరియు) /,'')
+ }
+ if(Object.keys(batch).length)add(batch);else bad()
+}
+$('mic').onclick=()=>{
+ let R=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!R)return $('answer').textContent='Voice unavailable. Type a command instead.'
+ let r=new R;r.lang=$('lang').value;r.onresult=e=>{$('q').value=e.results[0][0].transcript;$('ask').requestSubmit()}
+ r.onerror=()=>$('answer').textContent='Could not hear you. Check microphone permission or type.'
+ r.onend=()=>$('mic').textContent='🎙 Speak';r.start();$('mic').textContent='Listening…'
+}
+$('edit').onclick=()=>{
+ $('pick').replaceChildren(new Option('New product',''))
+ products.forEach((p,i)=>$('pick').add(new Option(p.name,i)))
+ $('pick').onchange();$('manager').showModal()
+}
+$('pick').onchange=()=>{
+ let p=products[$('pick').value]||{}
+ for(let [id,k] of Object.entries({pname:'name',aliases:'a',price:'p',stock:'s',unit:'u'}))$(id).value=p[k]??(k==='u'?'kg':'')
+}
+$('product').onsubmit=e=>{
+ e.preventDefault()
+ let i=$('pick').value||products.length,p={name:$('pname').value.trim(),a:$('aliases').value,u:$('unit').value,p:+$('price').value,s:+$('stock').value}
+ if(!p.name||p.s&&!valid(p,p.s)||products.some((v,j)=>i!=j&&names(v).some(x=>names(p).includes(x))))return alert('Check stock and use unique names and aliases.')
+ if(Object.keys(cart).length)return alert('Finish or empty the bill before editing stock.')
+ let next=products.slice();next[i]=p;$('manager').close();save(next,sales)
+}
+$('pay').onclick=()=>{
+ if(!confirm('Save sale for '+$('total').textContent+' and deduct stock?'))return
+ let receipt=new Date().toLocaleString('en-IN')+' · '+Object.entries(cart).map(([i,n])=>products[i].name+' '+n+' '+products[i].u).join(', ')+' · '+$('total').textContent
+ save(products.map((p,i)=>({...p,s:round(p.s-(cart[i]||0))})),[receipt,...sales])
+}
+async function api(data){
+ let r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,token,rev})})
+ if(!r.ok)throw Error(await r.text()||'Server error')
+ return r.json()
+}
+function load(d){
+ products=d.products;sales=d.sales;rev=d.rev;token=d.token;cart={};$('app').hidden=false;draw()
+}
+async function save(next,records){
+ $('app').inert=true
+ try{
+ let d={products:next,sales:records,rev:rev+1}
+ if(demo)localStorage.setItem('manaDemo',JSON.stringify(d))
+ else d=await api({state:d})
+ load(d);$('answer').textContent='Saved ✓';$('q').value=''
+ }catch(e){alert(e.message+' Check history after refreshing before retrying.')}
+ finally{$('app').inert=false}
+}
+$('mode').textContent=demo?'Demo · this browser only':'Shop counter'
+if(demo){load(JSON.parse(localStorage.getItem('manaDemo')||'null')||{products,sales,rev:0})}
+else{
+ $('login').oncancel=e=>e.preventDefault();$('login').showModal()
+ $('signin').onsubmit=async e=>{
+ e.preventDefault()
+ try{load(await api({password:$('pw').value,seed:products}));$('pw').value='';$('login').close();$('logout').hidden=false}
+ catch(err){$('error').textContent=err.message}
+ }
+ $('logout').onclick=async()=>{await api({logout:true});location.reload()}
+}
+</script></html>
