@@ -1,14 +1,19 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Mana Mart · Counter</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#183c36;font:16px system-ui}main,header{max-width:1140px;margin:auto;padding:22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{font-size:23px;font-weight:800}small,p{color:#58716c;font-size:14px;font-weight:450}section,dialog{background:white;border:1px solid #dde6df;border-radius:19px;padding:22px;margin-bottom:18px}dialog{margin:auto;width:min(420px,95vw)}dialog::backdrop{background:#133a3577}input,select,button{font:inherit;padding:12px;border:1px solid #dce4e0;border-radius:11px;min-width:0}button{cursor:pointer;background:#eaf4ee;color:#135d4a;font-weight:650;border:0}button:hover{filter:brightness(.94)}button:disabled{opacity:.5}input{width:100%;flex:1}h2,h3{margin:0 0 12px}.hero{background:#104e43;color:white}.hero button,.primary{background:#ffcf66;color:#342908}.hero p{color:#d2eee5}#answer{margin-top:14px;line-height:1.6}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}.tile{background:#fff;border:1px solid #dee7e1;text-align:left;padding:17px}.tile span{display:block;margin:12px 0;color:#21443c}.tile b{float:right;font-size:20px}.line{border-bottom:1px dashed #ccd9d3;padding:15px 0}.line input{max-width:86px;padding:8px}form input,form select{margin:6px 0 14px}#pay{width:100%}#total{font-size:30px}summary{cursor:pointer} @media(max-width:760px){.grid{display:block}main,header,section{padding:13px}#items{grid-template-columns:1fr 1fr}.tile{padding:12px}.hero input{flex-basis:100%}}
+.strip{margin-bottom:18px}.strip h2{margin:3px 0}.hero{background:linear-gradient(110deg,#0a4239,#116653)}.hero input{margin:0}.hero button{padding:11px}.hero .live{background:#ffc2b7}.hero p{margin:12px 0}summary{font-weight:bold}#date{margin-top:16px}.tile:hover{border-color:#16715e}.tile,section{box-shadow:0 4px 15px #102b2406}#historyList{max-height:420px;overflow:auto}button{font-size:15px}#historyList,.tile{overflow-wrap:anywhere}
+@media(max-width:760px){.strip button{padding:8px;font-size:13px}.strip{gap:5px}.hero button{font-size:14px}header small{display:none}.grid{display:flex;flex-direction:column-reverse}.grid>div{min-width:0}header{font-size:19px}header select{max-width:110px}}
+@media print{body>*:not(#slip),#slip button{display:none!important}#slip{position:static;max-height:none;border:0;margin:0;padding:0}#slip::backdrop{background:white}}
 </style>
 <header>◒ Mana Mart <small id=mode></small><div><select id=lang aria-label="Speech language"><option value=te-IN>తెలుగు</option><option value=en-IN>English</option></select> <button id=logout hidden>Exit</button></div></header>
 <main hidden id=app>
-<section class=hero><h2>Ask or start a bill</h2><p>షుగర్ ఎంత ఉంది? &nbsp; · &nbsp; Sugar 2 kg, idly ravva 1 kg, coffee 2 packets</p>
-<form class=row id=ask><input id=q required placeholder="Type here or use the microphone"><button type=button id=mic>🎙 Speak</button><button>Run →</button></form><div id=answer role=status></div></section>
+<div class="row strip"><div><small>Today’s sales · IST</small><h2 id=revenue></h2></div><button onclick="document.querySelector('details').open=true;$('count').scrollIntoView()">Daily reports ↗</button><button onclick="$('pay').scrollIntoView()">View bill ↓</button></div><section class=hero><h2>Ask or start a bill</h2><p>షుగర్ ఎంత ఉంది? &nbsp; · &nbsp; Sugar 2 kg, idly ravva 1 kg, coffee 2 packets</p>
+<form class=row id=ask><input id=q required placeholder="Type here or use the microphone"><button type=button id=mic>🎙 Speak</button><button>Run →</button></form><div class=row style="margin-top:12px"><button id=loop>Hands-free</button><label><input id=sound type=checkbox checked style="width:auto"> Voice replies</label><span id=audioHint></span></div>
+<p>Hands-free listens again after each reply. Tap Stop to finish. Your browser may send audio to its speech provider.</p>
+<div class=row><button onclick="clearBill(true)">స్టార్ట్ బిల్</button><button onclick="announce()">Bill total</button><button onclick="$('q').value='షుగర్ ఎంత ఉంది?';$('ask').requestSubmit()">షుగర్ ఎంత ఉంది?</button></div><div id=answer role=status></div></section>
 <div class=grid><div><section><div class=row><h2>Stock</h2><button id=edit>Manage products</button></div><p>Tap a product to add one unit to the bill.</p><input type=search id=find placeholder="Search by name or Telugu alias"><div id=items></div></section></div>
-<div><section><h2>Current bill</h2><div id=lines></div><p class=row>Total <strong id=total></strong></p><button class=primary id=pay>Confirm sale</button></section><section><details><summary id=count></summary><div id=historyList></div></details></section></div></div></main>
-<dialog id=manager><form id=product><h3>Manage products</h3><select id=pick></select><br>Name<input required id=pname maxlength=60>Aliases, comma separated<input id=aliases maxlength=200>Unit <select id=unit><option>kg</option><option>packet</option><option>piece</option></select><br>Price per unit ₹<input required type=number min=.01 step=.01 id=price>Stock on hand<input required type=number min=0 step=.001 id=stock><div class=row><button type=button onclick="manager.close()">Cancel</button><button>Save product</button></div></form></dialog>
+<div><section><div class=row><h2>Current bill</h2><button id=clear>Clear</button></div><div id=lines></div><p class=row>Total <strong id=total></strong></p><button class=primary id=pay>Confirm sale</button></section><section><details><summary id=count></summary><input type=date id=date aria-label="Report date"><p id=summary></p><div id=historyList></div></details></section></div></div></main>
+<dialog id=slip><div id=paper></div><div class=row><button onclick="window.print()">Print / PDF</button><button onclick="$('slip').close()">Done</button></div></dialog><dialog id=manager><form id=product><h3>Manage products</h3><select id=pick></select><br>Name<input required id=pname maxlength=60>Aliases, comma separated<input id=aliases maxlength=200>Unit <select id=unit><option>kg</option><option>packet</option><option>piece</option></select><br>Purchase cost per unit ₹ (optional)<input type=number id=cost min=0 step=.01>Price per unit ₹<input required type=number min=.01 step=.01 id=price>Stock on hand<input required type=number min=0 step=.001 id=stock><div class=row><button type=button onclick="manager.close()">Cancel</button><button type=button id=deleteProduct>Delete</button><button>Save product</button></div></form></dialog>
 <dialog id=login><form id=signin><h2>Shop sign in</h2><input type=password required id=pw placeholder="Shop password"><button>Sign in</button><p id=error></p></form></dialog>
 <script>
 const $=id=>document.getElementById(id),demo=location.protocol==='file:'||location.pathname.endsWith('/demo.html')
@@ -36,8 +41,7 @@ function draw(){
  el('small',p.u,d);sum+=amount(i,n);el('strong',money(amount(i,n)),d);el('button','×',d).onclick=()=>{delete cart[i];draw()}
  }
  $('total').textContent=money(sum);$('pay').disabled=!sum
- $('count').textContent='Sales history · '+sales.length;$('historyList').replaceChildren()
- for(let s of sales.slice(0,30))el('p',s,$('historyList'))
+ reports()
 }
 function valid(p,n){return n>0&&n<=p.s&&(p.u==='kg'?round(n)===n:Number.isInteger(n))}
 function add(batch){
@@ -45,58 +49,147 @@ function add(batch){
  for(let [i,n] of Object.entries(batch)){next[i]=round((next[i]||0)+n);if(!valid(products[i],next[i]))return say('Check stock or quantity for '+products[i].name)}
  cart=next;draw();say(($('lang').value==='te-IN'?'మొత్తం బిల్లు ':'Bill total ')+$('total').textContent.slice(1)+($('lang').value==='te-IN'?' రూపాయలు':' rupees'))
 }
-function say(t){$('answer').textContent=t;if(window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=$('lang').value;speechSynthesis.speak(u)}}
+const te=()=>$('lang').value==='te-IN'
+const reply=(a,b)=>say(te()?a:b)
+function announce(){let v=$('total').textContent.slice(1);reply('మొత్తం బిల్లు '+v+' రూపాయలు','Bill total '+v+' rupees')}
+function clearBill(start){
+ if(Object.keys(cart).length&&!confirm('Clear the current unsaved bill?'))return
+ cart={};draw();start?reply('కొత్త బిల్లు ప్రారంభించాం. వస్తువులు చెప్పండి','New bill ready. Say the items.'):reply('బిల్లు రద్దు చేశాం','Bill cancelled')
+}
+$('clear').onclick=()=>clearBill(false)
+let recognition,loop=false,timer
+function stopListening(){
+ loop=false;clearTimeout(timer)
+ if(recognition){recognition.onresult=null;recognition.onend=null;recognition.onerror=null;recognition.abort();recognition=null}
+ $('mic').textContent='Speak';$('loop').textContent='Hands-free';$('loop').classList.remove('live')
+}
+function listen(again=false){
+ let R=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!R){stopListening();$('answer').textContent='Speech recognition unavailable. Type a command.';return}
+ if(again && (window.speechSynthesis?.speaking||window.speechSynthesis?.pending)){timer=setTimeout(()=>listen(true),350);return}
+ window.speechSynthesis?.cancel()
+ let r=recognition=new R;r.lang=$('lang').value
+ r.onresult=e=>{$('q').value=e.results[0][0].transcript;$('ask').requestSubmit()}
+ r.onerror=e=>{stopListening();$('answer').textContent='Microphone stopped · '+e.error+'. Try again or type.'}
+ r.onend=()=>{recognition=null;$('mic').textContent='Speak';if(loop)timer=setTimeout(()=>listen(true),600)}
+ $('mic').textContent='Stop mic'
+ if(loop){$('loop').textContent='Stop hands-free';$('loop').classList.add('live')}
+ try{r.start()}catch{stopListening()}
+}
+$('mic').onclick=()=>recognition||loop?stopListening():listen()
+$('loop').onclick=()=>{if(loop)return stopListening();stopListening();loop=true;listen()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()})
+$('lang').onchange=stopListening
+function say(t){
+ $('answer').textContent=t
+ if(!$('sound').checked||!window.speechSynthesis)return
+ speechSynthesis.cancel()
+ let u=new SpeechSynthesisUtterance(t);u.lang=$('lang').value
+ let v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(u.lang.slice(0,2)))
+ if(v)u.voice=v
+ u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('audioHint').textContent='Voice unavailable. Install a matching device voice.'}
+ speechSynthesis.speak(u)
+}
+$('sound').onchange=()=>{if(!$('sound').checked)window.speechSynthesis?.cancel();else reply('నమస్కారం','Hello')}
 $('find').oninput=draw
+const numbers='one ఒక ఒకటి two రెండు three మూడు four నాలుగు five ఐదు six ఆరు seven ఏడు eight ఎనిమిది nine తొమ్మిది ten పది half అర quarter పావు'.split(' ')
+function number(x){
+ let i=numbers.indexOf(x)
+ return i<0?(/^\d+(\.\d{1,3})?$/.test(x)?Number(x):null):i>=23?.25:i>=21?.5:Math.ceil(i/2)||1
+}
+const units={kg:'kg kgs kilo kilos kilogram kilograms కిలో కిలోల కిలోలు కేజీ కేజీలు కేజీల కేజి',g:'g gm grams gram గ్రాములు గ్రాముల',packet:'packet packets ప్యాకెట్ ప్యాకెట్లు ప్యాకెట్స్ ప్యాకెట్ల పాకెట్',piece:'piece pieces పీసులు పీస్'}
+function clean(s){return s.normalize().toLowerCase().replace(/[\u200c\u200d]/g,'').replace(/[౦-౯]/g,x=>x.charCodeAt(0)-0xc66).replace(/[?,!।]/g,' ').replace(/\.(?!\d)/g,' ').replace(/(\d)([^\d.\s])/gu,'$1 $2').replace(/\s+/g,' ').trim()}
 $('ask').onsubmit=e=>{
  e.preventDefault()
- let t=$('q').value.toLowerCase().replace(/[?,!।]/g,' ').replace(/\.(?!\d)/g,' ').replace(/([0-9])([^0-9.\s])/gu,'$1 $2').replace(/\s+/g,' ').trim()
- let all=products.flatMap((p,i)=>names(p).map(x=>[x,i])).sort((a,b)=>b[0].length-a[0].length)
- let hit=all.filter(([x])=>(' '+t+' ').includes(' '+x+' '))
- let te=$('lang').value==='te-IN'
- if(hit.length&&!/\d|రెండు|ఒక|మూడు|\b(one|two|three)\b/.test(t)){
- let p=products[hit[0][1]],price=/price|cost|ధర|రేటు|రేట్/.test(t)
- return say(te?(p.a.split(',')[0]||p.name)+(price?' ధర '+p.p+' రూపాయలు':' '+p.s+' '+({kg:'కిలోలు',packet:'ప్యాకెట్లు',piece:'ముక్కలు'}[p.u])+' ఉన్నాయి') : p.name+(price?' costs '+p.p+' rupees per '+p.u:' in stock '+p.s+' '+p.u))
+ let t=clean($('q').value).replace(/స్టార్ట్ బిల్ల్|స్టార్ట్ బిల్ |స్టార్ట్ బిల్$/g,'స్టార్ట్ బిల్').replace(/అరకిలో/g,'అర కిలో')
+ if(/^(start bill|new bill|start billing|స్టార్ట్ బిల్(లు)?|బిల్(లు)? స్టార్ట్( చెయ్)?|కొత్త బిల్లు)$/.test(t))return clearBill(true)
+ if(/^(cancel bill|clear bill|బిల్(లు)? క్యాన్సిల్( చెయ్| చేయి)?|బిల్లు రద్దు)$/.test(t))return clearBill(false)
+ if(/^(save bill|confirm sale|బిల్(లు)? సేవ్( చెయ్| చేయి)?)$/.test(t))return $('pay').disabled?reply('బిల్లు ఖాళీగా ఉంది','Bill is empty'):$('pay').click()
+ if(/^(total|bill total|how much is the total|మొత్తం( ఎంత)?( అయింది| అయ్యింది)?|బిల్లు ఎంత)$/.test(t))return announce()
+ if(/^(today.?s? sales|sales today|ఈరోజు ఎంత అమ్మకం జరిగింది|ఈ రోజు ఎంత అమ్మకం జరిగింది|ఈరోజు సేల్స్|ఈ రోజు సేల్స్)$/.test(t))return reply('ఈరోజు అమ్మకాలు '+$('revenue').textContent.slice(1)+' రూపాయలు','Today’s sales '+$('revenue').textContent.slice(1)+' rupees')
+ const all=products.flatMap((p,i)=>names(p).map(x=>[clean(x),i])).filter(a=>a[0]).sort((a,b)=>b[0].length-a[0].length)
+ const bad=()=>reply('బిల్లు మారలేదు. ఉదాహరణకు షుగర్ రెండు కిలోలు అని చెప్పండి','Bill unchanged. Check quantity, unit and stock. Try sugar 2 kg.')
+ let remove=/^(remove|delete) | (తీసేయ్|తీసేయి|remove|తీసివేయి)$/.test(t)
+ t=t.replace(/^(remove|delete|add) /,'').replace(/ (వేయి|వెయ్యి|తీసేయ్|తీసేయి|remove|తీసివేయి|add cheyyi|యాడ్ చెయ్)$/,'')
+ let hits=all.filter(([x])=>(' '+t+' ').includes(' '+x+' '))
+ if(!remove&&hits.length&&!t.split(' ').some(x=>number(x)!=null)&&new Set(hits.map(x=>x[1])).size===1){
+ let p=products[hits[0][1]],price=/price|cost|ధర|రేటు|రేట్/.test(t)
+ return reply((p.a.split(',')[0]||p.name)+(price?' ధర '+p.p+' రూపాయలు':' '+p.s+' '+({kg:'కిలోలు',packet:'ప్యాకెట్లు',piece:'ముక్కలు'}[p.u])+' ఉన్నాయి'),p.name+(price?' costs '+p.p+' rupees per '+p.u:' in stock '+p.s+' '+p.u))
  }
- let batch={},bad=()=>say(te?'పేరు, పరిమాణం చెక్ చేయండి. బిల్లులో చేర్చలేదు.':'Check names, quantities and units. Nothing added.')
+ let next={...cart}
+ if(!t)return bad()
+ function item(){let a=all.find(([x])=>t===x||t.startsWith(x+' '));if(a)t=t.slice(a[0].length).trim();return a?.[1]}
  while(t){
- let pair=all.find(([x])=>t.startsWith(x+' '));if(!pair)return bad()
- let [x,i]=pair;t=t.slice(x.length+1)
- let m=t.match(/^(\d+(?:\.\d{1,3})?|one|two|three|ఒకటి|ఒక|రెండు|మూడు)(?: |$)/);if(!m)return bad()
- let n=Number(m[1])||({one:1,two:2,three:3,ఒకటి:1,ఒక:1,రెండు:2,మూడు:3})[m[1]]
- t=t.slice(m[0].length)
- let unit=t.split(' ')[0],u=products[i].u
- if(({kg:['kg','kgs','kilos','kilo','కేజీ','కేజీలు','కిలో','కిలోలు','g','grams'],packet:['packet','packets','ప్యాకెట్','ప్యాకెట్లు','ప్యాకెట్స్'],piece:['piece','pieces']})[u].includes(unit)){if(['g','grams'].includes(unit))n/=1000;t=t.slice(unit.length).trim()}
- if(!valid(products[i],n))return bad()
- batch[i]=round((batch[i]||0)+n);t=t.replace(/^(and|మరియు) /,'')
+ let i=item(),w=t.split(' ')[0],n=number(w)
+ if(n===null){if(remove&&i!=null&&!t&&next[i]){delete next[i];break}return bad()}
+ t=t.slice(w.length).trim();w=t.split(' ')[0]
+ let u=Object.keys(units).find(k=>units[k].split(' ').includes(w))
+ if(u)t=t.slice(w.length).trim()
+ if(i==null)i=item()
+ if(u==='g'){u='kg';n/=1000}
+ if(i==null||u&&u!==products[i].u||!valid(products[i],n))return bad()
+ let value=round((next[i]||0)+(remove?-n:n))
+ if(value===0)delete next[i];else if(valid(products[i],value))next[i]=value;else return bad()
+ t=t.replace(/^(and|మరియు) /,'')
  }
- if(Object.keys(batch).length)add(batch);else bad()
+ cart=next;draw();announce()
 }
-$('mic').onclick=()=>{
- let R=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!R)return $('answer').textContent='Voice unavailable. Type a command instead.'
- let r=new R;r.lang=$('lang').value;r.onresult=e=>{$('q').value=e.results[0][0].transcript;$('ask').requestSubmit()}
- r.onerror=()=>$('answer').textContent='Could not hear you. Check microphone permission or type.'
- r.onend=()=>$('mic').textContent='🎙 Speak';r.start();$('mic').textContent='Listening…'
+const day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata'}).format(d)
+$('date').value=day(new Date())
+$('date').onchange=reports
+function reports(){
+ let today=day(new Date()),selected=$('date').value,rev=0,sum=0,gain=0,unknown=false,count=0
+ $('historyList').replaceChildren()
+ sales.forEach(s=>{
+ let old=typeof s==='string',m=old&&s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}).*₹([\d.]+)$/)
+ let date=old?(m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''):day(new Date(s.at))
+ let total=old?(m?+m[4]:0):s.total
+ if(date===today)rev+=total
+ if(date!==selected&&date)return
+ if(date){sum+=total;count++;if(old||s.profit==null)unknown=true;else gain+=s.profit}
+ let r=el('div','',$('historyList'));r.className='line'
+ if(old){el('small',s,r);return}
+ el('p',s.time+' · '+money(total),r)
+ el('button','Receipt',r).onclick=()=>receipt(s)
+ })
+ $('revenue').textContent=money(rev)
+ $('summary').textContent=count+' sales · '+money(sum)+' · Gross profit '+(unknown?'unavailable (missing costs)':money(gain))
+ $('count').textContent='Daily reports & receipts'
 }
-$('edit').onclick=()=>{
+function receipt(s){
+ stopListening();let r=$('paper');r.replaceChildren()
+ el('h2','Mana Mart',r);el('small',s.time+' IST · #'+s.id,r)
+ s.items.forEach(x=>el('p',x.name+' · '+x.n+' '+x.u+' × '+money(x.p)+' = '+money(x.amount),r))
+ el('h3','Total '+money(s.total),r);$('slip').showModal()
+}
+$('deleteProduct').onclick=()=>{
+ let i=$('pick').value
+ if(i==='')return
+ if(Object.keys(cart).length)return alert('Finish or clear your current bill first.')
+ if(confirm('Remove '+products[i].name+' from inventory? Past sales will stay.')){
+ $('manager').close();save(products.filter((p,j)=>j!==+i),sales)
+ }
+}
+$('edit').onclick=()=>{stopListening();
  $('pick').replaceChildren(new Option('New product',''))
  products.forEach((p,i)=>$('pick').add(new Option(p.name,i)))
  $('pick').onchange();$('manager').showModal()
 }
 $('pick').onchange=()=>{
- let p=products[$('pick').value]||{}
- for(let [id,k] of Object.entries({pname:'name',aliases:'a',price:'p',stock:'s',unit:'u'}))$(id).value=p[k]??(k==='u'?'kg':'')
+ let p=products[$('pick').value]||{};$('deleteProduct').hidden=!p.name
+ for(let [id,k] of Object.entries({pname:'name',aliases:'a',cost:'cost',price:'p',stock:'s',unit:'u'}))$(id).value=p[k]??(k==='u'?'kg':'')
 }
 $('product').onsubmit=e=>{
  e.preventDefault()
- let i=$('pick').value||products.length,p={name:$('pname').value.trim(),a:$('aliases').value,u:$('unit').value,p:+$('price').value,s:+$('stock').value}
+ let i=$('pick').value||products.length,p={name:$('pname').value.trim(),a:$('aliases').value,u:$('unit').value,cost:$('cost').value===''?null:+$('cost').value,p:+$('price').value,s:+$('stock').value}
  if(!p.name||p.s&&!valid(p,p.s)||products.some((v,j)=>i!=j&&names(v).some(x=>names(p).includes(x))))return alert('Check stock and use unique names and aliases.')
  if(Object.keys(cart).length)return alert('Finish or empty the bill before editing stock.')
  let next=products.slice();next[i]=p;$('manager').close();save(next,sales)
 }
 $('pay').onclick=()=>{
- if(!confirm('Save sale for '+$('total').textContent+' and deduct stock?'))return
- let receipt=new Date().toLocaleString('en-IN')+' · '+Object.entries(cart).map(([i,n])=>products[i].name+' '+n+' '+products[i].u).join(', ')+' · '+$('total').textContent
+ stopListening();if(!confirm('Save sale for '+$('total').textContent+' and deduct stock?'))return
+ let items=Object.entries(cart).map(([i,n])=>({...products[i],n,amount:amount(i,n)}))
+ let receipt={id:sales.length+1,at:Date.now(),time:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),items,total:+$('total').textContent.slice(1),profit:items.some(x=>x.cost==null)?null:items.reduce((sum,x)=>sum+x.amount-x.cost*x.n,0)}
  save(products.map((p,i)=>({...p,s:round(p.s-(cart[i]||0))})),[receipt,...sales])
 }
 async function api(data){
@@ -113,11 +206,11 @@ async function save(next,records){
  let d={products:next,sales:records,rev:rev+1}
  if(demo)localStorage.setItem('manaDemo',JSON.stringify(d))
  else d=await api({state:d})
- load(d);$('answer').textContent='Saved ✓';$('q').value=''
+ let sale=records.length>sales.length;load(d);$('answer').textContent='Saved ✓';if(sale)receipt(records[0]);$('q').value=''
  }catch(e){alert(e.message+' Check history after refreshing before retrying.')}
  finally{$('app').inert=false}
 }
-$('mode').textContent=demo?'Demo · this browser only':'Shop counter'
+$('mode').textContent=demo?'Demo · this browser only':'Shop counter · V2'
 if(demo){load(JSON.parse(localStorage.getItem('manaDemo')||'null')||{products,sales,rev:0})}
 else{
  $('login').oncancel=e=>e.preventDefault();$('login').showModal()
